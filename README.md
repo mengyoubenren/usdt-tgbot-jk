@@ -113,3 +113,7 @@ systemctl status evmjk
 - EVM 原生币交易会检查回执状态；TRON 跳过执行失败（REVERT/OUT_OF_ENERGY）的交易
 - 通知失败自动重试，最多 5 次；`(tx_hash, log_index)` 唯一去重
 - BEpusdt 默认的 nodies.app 节点已需付费，已替换
+
+
+tg频道： https://t.me/mengyoubenrenpindao
+tg交流群： https://t.me/mytgsqchat

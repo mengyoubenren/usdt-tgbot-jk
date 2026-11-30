@@ -1,0 +1,102 @@
+
+name: Build and Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Cross Compile
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. 获取源码
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # 2. 安装 Go（读取 go.mod 版本）
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # 3. 下载依赖
+      - name: Download Dependencies
+        run: go mod download
+
+      # 4. 编译所有平台
+      - name: Build All Platforms
+        shell: bash
+        run: |
+          set -e
+
+          mkdir -p dist
+
+          targets=(
+            "windows/amd64"
+            "linux/amd64"
+            "linux/arm64"
+            "darwin/amd64"
+            "darwin/arm64"
+          )
+
+          for target in "${targets[@]}"; do
+
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+
+            echo "Building ${GOOS}/${GOARCH}"
+
+            NAME="evmjk-${GOOS}-${GOARCH}"
+            STAGE="dist/${NAME}"
+
+            mkdir -p "$STAGE"
+
+            if [ "$GOOS" = "windows" ]; then
+              BINARY="evmjk.exe"
+            else
+              BINARY="evmjk"
+            fi
+
+            # 纯 Go 编译，不依赖系统 CGO
+            CGO_ENABLED=0 \
+            GOOS="$GOOS" \
+            GOARCH="$GOARCH" \
+            go build \
+              -trimpath \
+              -ldflags="-s -w" \
+              -o "$STAGE/$BINARY" .
+
+            # 附带示例配置和说明
+            cp config.example.yaml "$STAGE/"
+            cp README.md "$STAGE/"
+
+            # Windows 使用 ZIP
+            if [ "$GOOS" = "windows" ]; then
+              (
+                cd "$STAGE"
+                zip -q -r "../${NAME}.zip" .
+              )
+            else
+              tar -czf "dist/${NAME}.tar.gz" -C "$STAGE" .
+            fi
+
+            rm -rf "$STAGE"
+
+          done
+
+      # 5. 上传编译包到当前 Release
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.tar.gz
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

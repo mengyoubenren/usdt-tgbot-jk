@@ -1,0 +1,57 @@
+# 本文件支持热更新：保存后约 2 秒自动生效，无需重启（db_path / log_dir 除外）
+# 列表项既可写成 YAML 列表，也可写成英文逗号分隔的字符串
+
+# ========== 通知配置 ==========
+tg_bot_token: ""
+tg_chat_id: ""          # 个人/群组 ID，群组一般为 -100 开头
+tg_topic_id: 0          # 群组话题 ID，不使用话题保持 0
+
+# ========== 被监控地址 ==========
+evmdz: []               # EVM 地址，例如: ["0xabc...", "0xdef..."]
+trondz: []              # TRON 地址，例如: ["TXyz..."]
+tondz: []               # TON 地址（UQ/EQ/raw 均可），监控 GRAM(TON) 与 USDT
+
+# ========== 是否开启对应网络链路监控（yes/no，默认 yes）==========
+polygon: yes
+bsc: yes
+eth: yes
+arbitrum: yes
+tron: yes
+ton: yes
+
+# ========== RPC 网络节点配置 ==========
+# 支持多个节点：按区块段轮询使用，节点故障自动切换到下一个（故障节点冷却 30 秒）
+# 不配置则使用内置节点：
+#   polygon : polygon-bor-rpc.publicnode.com, polygon.drpc.org
+#   bsc     : bsc-rpc.publicnode.com, bsc.blockrazor.xyz（官方 bsc-dataseed 不支持 eth_getLogs，勿用）
+#   eth     : ethereum-rpc.publicnode.com, eth.drpc.org
+#   arbitrum: arb1.arbitrum.io/rpc(官方), arbitrum-one-rpc.publicnode.com
+polygon_rpc: []
+bsc_rpc: []
+eth_rpc: []
+arbitrum_rpc: []
+
+# TRON 节点（gRPC，默认官方 TronGrid：grpc.trongrid.io:50051）
+tron_rpc:
+  - grpc.trongrid.io:50051
+
+# TON 节点：liteserver 全局配置文件 URL（官方），支持多个，依次尝试故障转移
+ton_rpc:
+  - https://ton.org/global-config.json
+
+# TronGrid API Key（https://www.trongrid.io 申请），支持多个：每扫描一个区块换下一个 Key，循环轮询
+# 不填写也可使用，但官方节点限流较严格
+tron_api_keys: []
+
+# ========== 欺诈地址过滤 ==========
+# 交易对手被区块浏览器/安全机构标记为欺诈（钓鱼、投毒、黑名单等）时不发送通知，交易仍入库（transfers.fraud 记录原因）
+# EVM 使用 GoPlus 地址安全数据；TRON 配置了 Tronscan API Key 时使用 Tronscan 官方标记，否则使用 GoPlus
+fraud_filter: yes
+# Tronscan API Key（https://tronscan.org/#/myaccount/apiKeys 申请，与 TronGrid Key 不同），支持多个轮询
+tronscan_api_keys: []
+
+# ========== 其它配置 ==========
+scan_interval: 5        # EVM 区块高度轮询间隔（秒），TRON 固定 3 秒
+block_max_diff: 1000    # 与上次扫描高度差超过该值时，直接从最新区块开始扫描（同 bepusdt BlockHeightMaxDiff）
+db_path: "evmjk.db"     # sqlite 数据库文件（修改需重启）
+log_dir: "logs"         # 日志目录（修改需重启）

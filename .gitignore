@@ -1,0 +1,5 @@
+evmjk.exe
+*.db
+*.db-*
+logs/
+config.yaml

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/btcsuite/btcd/btcutil/base58"
+	"github.com/shopspring/decimal"
 	"gopkg.in/yaml.v3"
 )
 
@@ -67,6 +68,8 @@ type Config struct {
 	FraudFilter     string     `yaml:"fraud_filter"`
 	TronscanAPIKeys StringList `yaml:"tronscan_api_keys"`
 
+	MinAmount map[string]string `yaml:"min_amount"` // 币种或交易类别 -> 最低通知金额
+
 	ScanInterval int    `yaml:"scan_interval"`
 	BlockMaxDiff int64  `yaml:"block_max_diff"`
 	DBPath       string `yaml:"db_path"`
@@ -76,6 +79,7 @@ type Config struct {
 	evmAddrs  map[string]bool // 小写
 	tronAddrs map[string]bool // base58
 	tonAddrs  map[string]bool // raw 格式 0:hex
+	minAmount map[string]decimal.Decimal
 }
 
 var cfgPtr atomic.Pointer[Config]
@@ -126,6 +130,15 @@ func LoadConfig(path string) (*Config, error) {
 	}
 	if len(c.evmAddrs) == 0 && len(c.tronAddrs) == 0 && len(c.tonAddrs) == 0 {
 		return nil, fmt.Errorf("evmdz / trondz / tondz 未配置任何被监控地址")
+	}
+
+	c.minAmount = make(map[string]decimal.Decimal)
+	for k, v := range c.MinAmount {
+		d, err := decimal.NewFromString(strings.TrimSpace(v))
+		if err != nil || d.IsNegative() {
+			return nil, fmt.Errorf("min_amount.%s 数值格式错误: %s", k, v)
+		}
+		c.minAmount[strings.ToLower(strings.TrimSpace(k))] = d
 	}
 
 	if c.ScanInterval <= 0 {
@@ -221,6 +234,32 @@ func WatchConfig(path string, onChange func(old, cur *Config)) {
 		Log.Info("配置文件已热更新")
 		onChange(old, c)
 	}
+}
+
+// BelowMinAmount 金额低于配置的最低通知金额时返回 true 及阈值；
+// 优先匹配完整交易类别(如 usdt.trc20)，其次匹配币种(如 trx / usdt / gram)
+func (c *Config) BelowMinAmount(tradeType string, amount decimal.Decimal) (bool, decimal.Decimal) {
+	tt := strings.ToLower(tradeType)
+	min, ok := c.minAmount[tt]
+	if !ok {
+		min, ok = c.minAmount[tradeCoin(tt)]
+	}
+	if !ok {
+		return false, decimal.Zero
+	}
+	return amount.LessThan(min), min
+}
+
+// tradeCoin 从交易类别提取币种：代币为 "usdt.trc20" 前缀，原生币为 "tron.trx" 后缀
+func tradeCoin(tt string) string {
+	parts := strings.SplitN(tt, ".", 2)
+	if len(parts) != 2 {
+		return tt
+	}
+	if parts[0] == "usdt" || parts[0] == "usdc" {
+		return parts[0]
+	}
+	return parts[1]
 }
 
 // FraudFilterEnabled 欺诈地址过滤开关，默认开启

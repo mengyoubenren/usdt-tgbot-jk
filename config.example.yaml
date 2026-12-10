@@ -50,6 +50,16 @@ fraud_filter: yes
 # Tronscan API Key（https://tronscan.org/#/myaccount/apiKeys 申请，与 TronGrid Key 不同），支持多个轮询
 tronscan_api_keys: []
 
+# ========== 最低通知金额 ==========
+# 交易金额低于设定值时不发送通知（交易仍入库），未配置的币种不限制
+# key 可写币种：trx / usdt / usdc / gram / eth / bnb / pol，对所有网络生效
+# 也可写完整交易类别（优先级更高）：tron.trx / usdt.trc20 / usdt.bep20 / usdt.erc20 / usdt.polygon / usdt.arbitrum / usdt.ton / ton.gram ...
+min_amount:
+  trx: 0.0001
+  # usdt: 0.01
+  # usdt.trc20: 1
+  # gram: 0.001
+
 # ========== 其它配置 ==========
 scan_interval: 5        # EVM 区块高度轮询间隔（秒），TRON 固定 3 秒
 block_max_diff: 1000    # 与上次扫描高度差超过该值时，直接从最新区块开始扫描（同 bepusdt BlockHeightMaxDiff）

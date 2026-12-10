@@ -83,6 +83,12 @@ func (n *Notifier) flush(ctx context.Context) {
 	var list []Transfer
 	DB.Where("notified = ? AND notify_try < ?", false, notifyMaxTry).Order("id asc").Limit(20).Find(&list)
 	for _, t := range list {
+		if below, min := Cfg().BelowMinAmount(t.TradeType, t.Amount); below {
+			Log.Debugf("[%s] 交易金额 %s %s 低于最低通知金额 %s，不发送通知: %s",
+				t.Network, t.Amount.String(), strings.ToUpper(t.TradeType), min.String(), t.TxHash)
+			DB.Model(&Transfer{}).Where("id = ?", t.ID).Update("notified", true)
+			continue
+		}
 		if Cfg().FraudFilterEnabled() && t.FraudTry < fraudMaxTry {
 			addr := counterparty(t)
 			flagged, reason, err := fraud.Check(ctx, t.Network, addr)
